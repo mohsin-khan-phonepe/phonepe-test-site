@@ -324,9 +324,20 @@
           return;
         }
 
-        finish(resolved === '1'
-          ? 'App Details:\n' + response
-          : 'App Details failed:\n' + error);
+        if (resolved !== '1') {
+          finish('App Details failed:\n' + error);
+          return;
+        }
+
+        let details;
+        try {
+          const json = new TextDecoder('utf-8', { fatal: true }).decode(base64ToUint8Array(response));
+          details = JSON.parse(json);
+        } catch (decodeError) {
+          finish('App Details response could not be decoded: ' + decodeError.message);
+          return;
+        }
+        finish('App Details:\n' + JSON.stringify(details, null, 2));
       }
 
       const timeout = setTimeout(function() {
@@ -336,7 +347,7 @@
       handler.callback = receiveAppDetails;
 
       try {
-        JSAppDetails.getAppDetails({ callbackId: callbackId });
+        JSAppDetails.getAppDetails(JSON.stringify({ callbackId: callbackId }));
       } catch (error) {
         finish('App Details failed: ' + error.message);
       }
